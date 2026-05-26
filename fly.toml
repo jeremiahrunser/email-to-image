@@ -1,0 +1,25 @@
+# Fly.io config. After installing flyctl:
+#   fly launch --no-deploy   (this overwrites; only run once to claim a name)
+#   fly secrets set APP_TOKEN="your-secret-here"
+#   fly deploy
+#
+# Free tier gives 3 small VMs. This app comfortably fits in one.
+
+app = "email-to-image"  # change to your unique app name
+primary_region = "iad"  # change to your nearest region
+
+[build]
+  dockerfile = "Dockerfile"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory_mb = 1024  # Chromium needs ~512MB; 1GB is comfortable

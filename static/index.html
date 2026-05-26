@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Email → Image</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f3ece0;
+  --bg-deep: #ebe3d2;
+  --surface: #fbf7ee;
+  --ink: #1c1813;
+  --ink-soft: #4a4339;
+  --muted: #8b8074;
+  --line: #d8cdb7;
+  --accent: #b8401d;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100vh;
+  padding: 48px 24px 96px;
+}
+
+.app { max-width: 720px; margin: 0 auto; }
+
+header { margin-bottom: 36px; border-bottom: 1px solid var(--line); padding-bottom: 28px; }
+
+.kicker {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; font-weight: 500;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--accent); margin-bottom: 12px;
+}
+
+h1 {
+  font-family: 'Instrument Serif', serif;
+  font-weight: 400;
+  font-size: clamp(40px, 6vw, 56px);
+  line-height: 0.95; letter-spacing: -0.01em;
+  margin-bottom: 14px;
+}
+h1 em { font-style: italic; color: var(--accent); }
+
+.lede { font-size: 16px; color: var(--ink-soft); max-width: 56ch; }
+
+.label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; font-weight: 500;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--muted); display: block; margin-bottom: 10px;
+}
+
+.dropzone {
+  border: 1.5px dashed var(--line); background: var(--surface);
+  border-radius: 4px; padding: 48px 24px; text-align: center;
+  cursor: pointer; transition: all 0.15s ease; margin-bottom: 28px;
+}
+.dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: #fff; }
+.dropzone input[type="file"] { display: none; }
+.drop-title { font-family: 'Instrument Serif', serif; font-size: 26px; margin-bottom: 6px; }
+.drop-sub {
+  font-size: 13px; color: var(--muted);
+  font-family: 'JetBrains Mono', monospace; letter-spacing: 0.06em;
+}
+.drop-file {
+  margin-top: 12px; font-family: 'JetBrains Mono', monospace;
+  font-size: 13px; color: var(--ink);
+}
+
+.controls {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 4px; padding: 22px; margin-bottom: 24px;
+}
+
+.control-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 24px; }
+@media (max-width: 520px) { .control-grid { grid-template-columns: 1fr; } }
+
+.field { display: flex; flex-direction: column; }
+
+.field input[type="number"] {
+  background: #fff; border: 1px solid var(--line); border-radius: 3px;
+  padding: 9px 12px; font: 14px/1 'JetBrains Mono', monospace; color: var(--ink);
+}
+.field input[type="number"]:focus { outline: none; border-color: var(--accent); }
+
+.seg {
+  display: flex; background: var(--bg-deep);
+  border-radius: 3px; padding: 3px; gap: 2px;
+}
+.seg button {
+  flex: 1; background: transparent; border: 0; padding: 8px 4px;
+  font: 500 12px/1 'JetBrains Mono', monospace;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--muted); cursor: pointer; border-radius: 2px;
+  transition: all 0.12s ease;
+}
+.seg button:hover { color: var(--ink); }
+.seg button.active { background: var(--ink); color: var(--bg); }
+
+.gif-row {
+  display: none; grid-column: 1 / -1;
+  border-top: 1px dashed var(--line); padding-top: 18px; margin-top: 4px;
+}
+.gif-row.shown { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 24px; }
+@media (max-width: 520px) { .gif-row.shown { grid-template-columns: 1fr; } }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--ink); color: var(--bg); border: 0;
+  padding: 14px 22px;
+  font: 500 13px/1 'JetBrains Mono', monospace;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  border-radius: 3px; cursor: pointer; transition: all 0.15s ease; width: 100%;
+}
+.btn:hover:not(:disabled) { background: var(--accent); transform: translateY(-1px); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.status {
+  margin-top: 14px; min-height: 1.2em;
+  font: 13px/1.5 'JetBrains Mono', monospace; color: var(--muted); text-align: center;
+}
+.status.working { color: var(--accent); }
+.status.error { color: #b03a3a; }
+
+.token-row {
+  display: none; margin-bottom: 24px; padding: 14px 18px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 4px;
+}
+.token-row.shown { display: block; }
+.token-row input {
+  width: 100%; padding: 8px 12px;
+  font: 13px/1 'JetBrains Mono', monospace;
+  background: #fff; border: 1px solid var(--line); border-radius: 3px; margin-top: 8px;
+}
+.token-row input:focus { outline: none; border-color: var(--accent); }
+
+footer {
+  margin-top: 56px; padding-top: 24px;
+  border-top: 1px solid var(--line);
+  font-size: 13px; color: var(--muted); line-height: 1.6;
+}
+footer code {
+  font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  background: var(--bg-deep); padding: 1px 5px; border-radius: 3px; color: var(--ink-soft);
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="kicker">Email → Image / Hosted</div>
+    <h1>Take a <em>picture</em><br/>of an email.</h1>
+    <p class="lede">Backed by real headless Chromium. Drop in a <code style="font-family:'JetBrains Mono',monospace;font-size:14px;background:var(--bg-deep);padding:1px 6px;border-radius:3px;">.eml</code> file, get back a high-quality image.</p>
+  </header>
+
+  <div class="token-row" id="tokenRow">
+    <span class="label">Access token</span>
+    <input type="password" id="tokenInput" placeholder="paste your token" autocomplete="off" />
+  </div>
+
+  <div class="dropzone" id="dropzone">
+    <input type="file" id="fileInput" accept=".eml,message/rfc822" />
+    <div class="drop-title">Drop your <em>.eml</em> here</div>
+    <div class="drop-sub">or click to pick a file</div>
+    <div class="drop-file" id="dropFile"></div>
+  </div>
+
+  <div class="controls">
+    <span class="label">Capture settings</span>
+    <div class="control-grid">
+
+      <div class="field">
+        <span class="label" style="margin-bottom:8px;">Format</span>
+        <div class="seg" id="formatSeg">
+          <button data-val="png" class="active">PNG</button>
+          <button data-val="jpg">JPG</button>
+          <button data-val="gif">GIF</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" style="margin-bottom:8px;">Width (px)</span>
+        <input type="number" id="widthInput" value="600" min="200" max="1600" step="20" />
+      </div>
+
+      <div class="field">
+        <span class="label" style="margin-bottom:8px;">Scale</span>
+        <div class="seg" id="scaleSeg">
+          <button data-val="1">1×</button>
+          <button data-val="2" class="active">2×</button>
+          <button data-val="3">3×</button>
+        </div>
+      </div>
+
+      <div class="field" id="jpgField" style="display:none;">
+        <span class="label" style="margin-bottom:8px;">JPG quality</span>
+        <input type="number" id="qualityInput" value="92" min="40" max="100" step="1" />
+      </div>
+
+      <div class="gif-row" id="gifRow">
+        <div class="field">
+          <span class="label" style="margin-bottom:8px;">GIF duration (sec)</span>
+          <input type="number" id="gifDurInput" value="5" min="1" max="20" step="0.5" />
+        </div>
+        <div class="field">
+          <span class="label" style="margin-bottom:8px;">GIF fps</span>
+          <input type="number" id="gifFpsInput" value="10" min="2" max="20" step="1" />
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <button class="btn" id="captureBtn" disabled>
+    <span id="btnLabel">Choose a file to start</span>
+  </button>
+  <div class="status" id="status">&nbsp;</div>
+
+  <footer>
+    Renders happen on the server in headless Chromium, so remote CDN images, modern CSS, and animated GIFs all work properly. Set <code>APP_TOKEN</code> on the server to require an access token here.
+  </footer>
+
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+const state = {
+  file: null,
+  format: 'png',
+  scale: 2,
+  authRequired: false,
+};
+
+async function init() {
+  try {
+    const res = await fetch('/api/config');
+    const cfg = await res.json();
+    state.authRequired = cfg.auth_required;
+    if (state.authRequired) {
+      $('tokenRow').classList.add('shown');
+      const saved = localStorage.getItem('emailToImageToken') || '';
+      $('tokenInput').value = saved;
+      $('tokenInput').addEventListener('input', (e) => {
+        localStorage.setItem('emailToImageToken', e.target.value);
+      });
+    }
+  } catch (e) {
+    setStatus('Could not reach the server. Is it running?', 'error');
+  }
+}
+init();
+
+// Drop zone
+const dropzone = $('dropzone');
+const fileInput = $('fileInput');
+dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', (e) => {
+  e.preventDefault(); dropzone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', (e) => {
+  if (e.target.files.length) handleFile(e.target.files[0]);
+});
+
+function handleFile(file) {
+  if (!file.name.toLowerCase().endsWith('.eml')) {
+    setStatus('Pick a .eml file.', 'error');
+    return;
+  }
+  state.file = file;
+  $('dropFile').textContent = file.name + ' (' + Math.round(file.size / 1024) + ' KB)';
+  $('captureBtn').disabled = false;
+  updateBtnLabel();
+  setStatus('Ready.', '');
+}
+
+// Format/scale selectors
+$('formatSeg').addEventListener('click', (e) => {
+  if (e.target.tagName !== 'BUTTON') return;
+  state.format = e.target.dataset.val;
+  for (const b of e.currentTarget.children) b.classList.toggle('active', b === e.target);
+  $('jpgField').style.display = state.format === 'jpg' ? 'flex' : 'none';
+  $('gifRow').classList.toggle('shown', state.format === 'gif');
+  updateBtnLabel();
+});
+
+$('scaleSeg').addEventListener('click', (e) => {
+  if (e.target.tagName !== 'BUTTON') return;
+  state.scale = parseInt(e.target.dataset.val, 10);
+  for (const b of e.currentTarget.children) b.classList.toggle('active', b === e.target);
+});
+
+function updateBtnLabel() {
+  if (!state.file) { $('btnLabel').textContent = 'Choose a file to start'; return; }
+  $('btnLabel').textContent = state.format === 'gif'
+    ? 'Capture animated GIF'
+    : `Capture ${state.format.toUpperCase()} & download`;
+}
+
+function setStatus(text, cls) {
+  const el = $('status');
+  el.textContent = text || '\u00A0';
+  el.className = 'status' + (cls ? ' ' + cls : '');
+}
+
+// Convert
+$('captureBtn').addEventListener('click', async () => {
+  if (!state.file) return;
+  const btn = $('captureBtn');
+  btn.disabled = true;
+  setStatus('Rendering on the server...', 'working');
+
+  const fd = new FormData();
+  fd.append('file', state.file);
+  fd.append('format', state.format);
+  fd.append('width', $('widthInput').value);
+  fd.append('scale', state.scale);
+  fd.append('quality', $('qualityInput').value);
+  fd.append('gif_duration', $('gifDurInput').value);
+  fd.append('gif_fps', $('gifFpsInput').value);
+
+  const headers = {};
+  if (state.authRequired) {
+    const tok = $('tokenInput').value.trim();
+    if (!tok) {
+      setStatus('Token required.', 'error');
+      btn.disabled = false;
+      return;
+    }
+    headers['X-App-Token'] = tok;
+  }
+
+  try {
+    const res = await fetch('/api/convert', { method: 'POST', body: fd, headers });
+    if (!res.ok) {
+      let msg = 'Server error ' + res.status;
+      try { const j = await res.json(); if (j.detail) msg = j.detail; } catch {}
+      setStatus(msg, 'error');
+      btn.disabled = false;
+      return;
+    }
+    const blob = await res.blob();
+    const cd = res.headers.get('Content-Disposition') || '';
+    const m = cd.match(/filename="([^"]+)"/);
+    const filename = m ? m[1] : `email.${state.format}`;
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    setStatus(`Done. ${Math.round(blob.size / 1024)} KB downloaded.`, '');
+  } catch (err) {
+    setStatus('Network error: ' + err.message, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

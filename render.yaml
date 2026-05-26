@@ -1,0 +1,12 @@
+# Render.com blueprint. Push this repo, then in Render: New > Blueprint > pick this repo.
+# Free tier works but spins down after 15 min of inactivity (~30s cold start).
+services:
+  - type: web
+    name: email-to-image
+    env: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: APP_TOKEN
+        sync: false  # set this manually in the Render dashboard
+    healthCheckPath: /healthz
